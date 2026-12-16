@@ -1,0 +1,8 @@
+  eligible_active_pipeline_amount    stale_pipeline_amount    stale_opportunity_count    stale_pipeline_rate    follow_up_required_pipeline_amount
+---------------------------------  -----------------------  -------------------------  ---------------------  ------------------------------------
+                         1.07e+06                   739000                          6               0.690654                                849000
+opportunity__team_lead      stale_pipeline_amount    stale_pipeline_rate    follow_up_required_pipeline_amount
+------------------------  -----------------------  ---------------------  ------------------------------------
+Casey Nguyen                                59000               0.349112                                169000
+Jordan Smith                               345000               0.778781                                345000
+Morgan Lee                                 335000               0.731441                                335000

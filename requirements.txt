@@ -1,0 +1,7 @@
+dbt-core==1.12.8
+dbt-duckdb==1.12.0
+dbt-metricflow[dbt-duckdb]==0.16.0
+duckdb==2.0.1
+streamlit==1.68.0
+plotly==7.2.0
+playwright==1.66.0

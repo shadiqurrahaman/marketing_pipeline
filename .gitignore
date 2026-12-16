@@ -1,0 +1,12 @@
+.venv/
+target/
+dbt_packages/
+logs/
+*.duckdb
+*.duckdb.wal
+.user.yml
+__pycache__/
+
+# Original exercise files kept locally only (source CSVs live in sales_pipeline_candidate_data/)
+/src_*.csv
+/Sales_Pipeline_Follow_Up_Dashboard_Technical_Exercise.pdf

@@ -1,0 +1,8 @@
+05:58:18  Running with dbt=1.12.8
+05:58:20  Registered adapter: duckdb=1.12.0
+05:58:23  Found 8 models, 61 data tests, 1 seed, 4 sources, 1 exposure, 8 metrics, 532 macros, 1 semantic model, 4 unit tests
+05:58:23  
+05:58:23  Concurrency: 4 threads (target='dev')
+05:58:23  
+05:58:26  Building catalog
+05:58:26  Catalog written to C:\Users\MdShadiqurRahaman\Downloads\AE TASK\AE TASK\target\catalog.json

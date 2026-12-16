@@ -1,0 +1,341 @@
+version: 2
+
+models:
+  - name: fct_sales_pipeline_health
+    description: >
+      Sales pipeline follow-up health. **Grain: one row per CRM opportunity**
+      (all opportunities, including ineligible ones, so totals reconcile to the
+      source). Combines ownership, latest stage, and task activity, and applies
+      the Sales Operations follow-up rules as of `reporting_date`. This is the
+      single governed source for the follow-up dashboard and the semantic metrics.
+
+    # ---------------- Semantic layer (dbt 1.12 / v2 YAML spec) ----------------
+    semantic_model:
+      enabled: true
+    # Snapshot fact: every metric is "as of" the reporting date, so that is the
+    # natural default time axis (and stays correct if daily snapshots are added).
+    agg_time_dimension: reporting_date
+
+    config:
+      contract:
+        enforced: false
+      tags: ["sales_ops", "follow_up"]
+
+    columns:
+      # ---------- identifiers ----------
+      - name: opportunity_id
+        description: CRM opportunity identifier. Primary key of the mart.
+        entity:
+          type: primary
+          name: opportunity
+        data_tests:
+          - unique
+          - not_null
+      - name: opportunity_name
+        description: Opportunity display name.
+        dimension: categorical
+
+      # ---------- ownership ----------
+      - name: owner_id
+        description: Employee id of the opportunity owner as recorded in the CRM (may not match any employee).
+      - name: owner_name
+        description: Owner's name. Null when the owner id does not exist in sales people.
+        dimension: categorical
+      - name: owner_role
+        description: Owner's current role.
+        dimension: categorical
+      - name: is_owner_active
+        description: Owner's current active status. Null when the owner is not found.
+        dimension: categorical
+      - name: team_lead
+        description: Owner's team lead (name). Null when the owner is not found.
+        dimension: categorical
+
+      # ---------- stage and value ----------
+      - name: latest_stage
+        description: "{{ doc('latest_stage') }}"
+        dimension: categorical
+      - name: pipeline_category
+        description: "{{ doc('pipeline_category') }}"
+        dimension: categorical
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["active", "on_hold", "won", "lost", "unknown"]
+      - name: stage_sort_order
+        description: Funnel order of the latest stage (null for unknown stages).
+      - name: amount
+        description: Opportunity value. Null when not entered in the CRM; contributes 0 to amount metrics but still counts in opportunity counts.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn  # known: OPP-010 has no amount
+      - name: created_at
+        description: Opportunity creation timestamp.
+      - name: created_date
+        description: Opportunity creation date (cohort analysis).
+        granularity: day
+        dimension:
+          type: time
+      - name: is_test_record
+        description: True for test/dummy CRM records.
+        dimension: categorical
+      - name: latest_stage_changed_at
+        description: Timestamp of the latest stage change.
+      - name: days_in_current_stage
+        description: "{{ doc('days_in_current_stage') }}"
+
+      # ---------- eligibility and staleness ----------
+      - name: is_eligible_active
+        description: "{{ doc('is_eligible_active') }}"
+        dimension: categorical
+        data_tests: [not_null]
+      - name: ineligibility_reason
+        description: "{{ doc('ineligibility_reason') }}"
+        dimension: categorical
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["test_record", "owner_not_found", "owner_inactive", "owner_role_not_eligible", "pipeline_not_active"]
+      - name: is_stale
+        description: "{{ doc('is_stale') }}"
+        dimension: categorical
+        data_tests: [not_null]
+
+      # ---------- task activity ----------
+      - name: task_count
+        description: Total tasks linked to the opportunity.
+      - name: open_task_count
+        description: "Count of open tasks. {{ doc('open_task') }}"
+        data_tests: [not_null]
+      - name: overdue_task_count
+        description: "Count of overdue tasks. {{ doc('overdue_task') }}"
+        data_tests: [not_null]
+      - name: has_overdue_tasks
+        description: True when overdue_task_count > 0.
+        dimension: categorical
+      - name: latest_task_activity_at
+        description: "{{ doc('latest_task_activity_at') }}"
+      - name: latest_task_activity_type
+        description: Which timestamp latest_task_activity_at came from.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["task_completed", "task_created", "no_tasks"]
+      - name: days_since_last_task_activity
+        description: Whole days between latest_task_activity_at and the reporting date. Null when the opportunity has no tasks.
+      - name: has_recent_follow_up
+        description: "{{ doc('has_recent_follow_up') }}"
+        dimension: categorical
+        data_tests: [not_null]
+
+      # ---------- follow-up outcome ----------
+      - name: requires_follow_up
+        description: "{{ doc('requires_follow_up') }}"
+        dimension: categorical
+        data_tests: [not_null]
+      - name: follow_up_reason
+        description: "{{ doc('follow_up_reason') }}"
+        dimension: categorical
+      - name: follow_up_status
+        description: "{{ doc('follow_up_status') }}"
+        dimension: categorical
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["requires_follow_up", "on_track", "not_eligible"]
+      - name: reporting_date
+        description: "{{ doc('reporting_date') }}"
+        granularity: day
+        dimension:
+          type: time
+        data_tests: [not_null]
+
+    # ---------------- Metrics (business meaning + filtering logic) ----------------
+    metrics:
+      - name: eligible_active_pipeline_amount
+        label: Eligible Active Pipeline Amount
+        description: >
+          Total amount of opportunities eligible for the active pipeline
+          (not test; owner active; owner role Sales Representative/Manager;
+          pipeline category active). Null amounts contribute 0.
+        type: simple
+        agg: sum
+        expr: amount
+        filter: "{{ Dimension('opportunity__is_eligible_active') }} = true"
+
+      - name: eligible_active_opportunity_count
+        label: Eligible Active Opportunities
+        description: Number of opportunities eligible for the active pipeline (supporting metric).
+        type: simple
+        agg: count_distinct
+        expr: opportunity_id
+        filter: "{{ Dimension('opportunity__is_eligible_active') }} = true"
+
+      - name: stale_pipeline_amount
+        label: Stale Pipeline Amount
+        description: >
+          Total amount of eligible active opportunities whose latest stage change
+          was more than 14 days before the reporting date.
+        type: simple
+        agg: sum
+        expr: amount
+        filter: "{{ Dimension('opportunity__is_stale') }} = true"
+
+      - name: stale_opportunity_count
+        label: Stale Opportunities
+        description: Number of eligible active opportunities that are stale (> 14 days in current stage).
+        type: simple
+        agg: count_distinct
+        expr: opportunity_id
+        filter: "{{ Dimension('opportunity__is_stale') }} = true"
+
+      - name: stale_pipeline_rate
+        label: Stale Pipeline Rate
+        description: >
+          Share of eligible active pipeline VALUE that is stale:
+          stale_pipeline_amount / eligible_active_pipeline_amount. Amount-based
+          (not count-based) because Sales Ops prioritises by value at risk.
+        type: ratio
+        numerator: stale_pipeline_amount
+        denominator: eligible_active_pipeline_amount
+
+      - name: follow_up_required_pipeline_amount
+        label: Pipeline Requiring Follow-up
+        description: >
+          Selected task-related metric. Total amount of eligible active
+          opportunities that require follow-up: stale, OR one or more overdue
+          tasks, OR no recent follow-up activity (no task completed in the last
+          14 days; latest task creation used only when no task was ever completed).
+        type: simple
+        agg: sum
+        expr: amount
+        filter: "{{ Dimension('opportunity__requires_follow_up') }} = true"
+
+      - name: follow_up_required_opportunity_count
+        label: Opportunities Requiring Follow-up
+        description: Number of eligible active opportunities that require follow-up (supporting metric).
+        type: simple
+        agg: count_distinct
+        expr: opportunity_id
+        filter: "{{ Dimension('opportunity__requires_follow_up') }} = true"
+
+      - name: overdue_task_opportunity_count
+        label: Opportunities with Overdue Tasks
+        description: Number of eligible active opportunities with one or more overdue tasks (supporting metric).
+        type: simple
+        agg: count_distinct
+        expr: opportunity_id
+        filter:
+          - "{{ Dimension('opportunity__is_eligible_active') }} = true"
+          - "{{ Dimension('opportunity__has_overdue_tasks') }} = true"
+
+unit_tests:
+  - name: fct_eligibility_rules
+    description: >
+      Each eligibility rule excludes an opportunity on its own; unmapped stages
+      and missing stage history fall into the `unknown` category.
+    model: fct_sales_pipeline_health
+    overrides:
+      vars:
+        reporting_date: "2026-08-20"
+    given:
+      - input: ref('stg_crm__opportunities')
+        rows:
+          - {opportunity_id: "ELIGIBLE",  owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "TEST",      owner_id: "P1", amount: 100, is_test_record: true}
+          - {opportunity_id: "NO_OWNER",  owner_id: "X9", amount: 100, is_test_record: false}
+          - {opportunity_id: "INACTIVE",  owner_id: "P2", amount: 100, is_test_record: false}
+          - {opportunity_id: "SDR",       owner_id: "P3", amount: 100, is_test_record: false}
+          - {opportunity_id: "MANAGER",   owner_id: "P4", amount: 100, is_test_record: false}
+          - {opportunity_id: "ON_HOLD",   owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "DISCOVERY", owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "NO_STAGES", owner_id: "P1", amount: 100, is_test_record: false}
+      - input: ref('stg_crm__sales_people')
+        rows:
+          - {employee_id: "P1", employee_name: "Rep",      role: "Sales Representative",             team_lead: "Lead", is_active: true}
+          - {employee_id: "P2", employee_name: "Inactive", role: "Sales Representative",             team_lead: "Lead", is_active: false}
+          - {employee_id: "P3", employee_name: "Sdr",      role: "Sales Development Representative", team_lead: "Lead", is_active: true}
+          - {employee_id: "P4", employee_name: "Manager",  role: "Sales Manager",                    team_lead: "Lead", is_active: true}
+      - input: ref('int_opportunity_latest_stage')
+        rows:
+          - {opportunity_id: "ELIGIBLE",  latest_stage: "Proposal",  latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "TEST",      latest_stage: "Proposal",  latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "NO_OWNER",  latest_stage: "Proposal",  latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "INACTIVE",  latest_stage: "Proposal",  latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "SDR",       latest_stage: "Proposal",  latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "MANAGER",   latest_stage: "New",       latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "ON_HOLD",   latest_stage: "On Hold",   latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "DISCOVERY", latest_stage: "Discovery", latest_stage_changed_at: "2026-08-15 09:00:00"}
+      - input: ref('stage_pipeline_category')
+        rows:
+          - {stage_name: "New",         pipeline_category: "active",  stage_sort_order: 1}
+          - {stage_name: "Proposal",    pipeline_category: "active",  stage_sort_order: 3}
+          - {stage_name: "On Hold",     pipeline_category: "on_hold", stage_sort_order: 5}
+      - input: ref('int_opportunity_task_activity')
+        rows: []
+    expect:
+      rows:
+        - {opportunity_id: "ELIGIBLE",  pipeline_category: "active",  is_eligible_active: true,  ineligibility_reason: null}
+        - {opportunity_id: "TEST",      pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "test_record"}
+        - {opportunity_id: "NO_OWNER",  pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_not_found"}
+        - {opportunity_id: "INACTIVE",  pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_inactive"}
+        - {opportunity_id: "SDR",       pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_role_not_eligible"}
+        - {opportunity_id: "MANAGER",   pipeline_category: "active",  is_eligible_active: true,  ineligibility_reason: null}
+        - {opportunity_id: "ON_HOLD",   pipeline_category: "on_hold", is_eligible_active: false, ineligibility_reason: "pipeline_not_active"}
+        - {opportunity_id: "DISCOVERY", pipeline_category: "unknown", is_eligible_active: false, ineligibility_reason: "pipeline_not_active"}
+        - {opportunity_id: "NO_STAGES", pipeline_category: "unknown", is_eligible_active: false, ineligibility_reason: "pipeline_not_active"}
+
+  - name: fct_stale_and_follow_up_boundaries
+    description: >
+      Stale is strictly > 14 days in stage (14 is not stale). Recent follow-up is
+      <= 14 days (inclusive). The task-creation fallback applies only when no task
+      was ever completed. No tasks means no recent follow-up.
+    model: fct_sales_pipeline_health
+    overrides:
+      vars:
+        reporting_date: "2026-08-20"
+    given:
+      - input: ref('stg_crm__opportunities')
+        rows:
+          - {opportunity_id: "STAGE_14D",       owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "STAGE_15D",       owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "OLD_COMPLETION",  owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "CREATED_ONLY",    owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "NO_TASKS",        owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "OVERDUE",         owner_id: "P1", amount: 100, is_test_record: false}
+          - {opportunity_id: "ACTIVITY_14D",    owner_id: "P1", amount: 100, is_test_record: false}
+      - input: ref('stg_crm__sales_people')
+        rows:
+          - {employee_id: "P1", employee_name: "Rep", role: "Sales Representative", team_lead: "Lead", is_active: true}
+      - input: ref('int_opportunity_latest_stage')
+        rows:
+          - {opportunity_id: "STAGE_14D",      latest_stage: "Proposal", latest_stage_changed_at: "2026-08-06 23:59:00"}
+          - {opportunity_id: "STAGE_15D",      latest_stage: "Proposal", latest_stage_changed_at: "2026-08-05 00:01:00"}
+          - {opportunity_id: "OLD_COMPLETION", latest_stage: "Proposal", latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "CREATED_ONLY",   latest_stage: "Proposal", latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "NO_TASKS",       latest_stage: "Proposal", latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "OVERDUE",        latest_stage: "Proposal", latest_stage_changed_at: "2026-08-15 09:00:00"}
+          - {opportunity_id: "ACTIVITY_14D",   latest_stage: "Proposal", latest_stage_changed_at: "2026-08-15 09:00:00"}
+      - input: ref('stage_pipeline_category')
+        rows:
+          - {stage_name: "Proposal", pipeline_category: "active", stage_sort_order: 3}
+      - input: ref('int_opportunity_task_activity')
+        rows:
+          - {opportunity_id: "STAGE_14D",      task_count: 1, open_task_count: 0, overdue_task_count: 0, completed_task_count: 1, latest_completed_at: "2026-08-18 10:00:00", latest_task_created_at: "2026-08-17 10:00:00"}
+          - {opportunity_id: "STAGE_15D",      task_count: 1, open_task_count: 0, overdue_task_count: 0, completed_task_count: 1, latest_completed_at: "2026-08-18 10:00:00", latest_task_created_at: "2026-08-17 10:00:00"}
+          - {opportunity_id: "OLD_COMPLETION", task_count: 2, open_task_count: 1, overdue_task_count: 0, completed_task_count: 1, latest_completed_at: "2026-07-20 10:00:00", latest_task_created_at: "2026-08-18 10:00:00"}
+          - {opportunity_id: "CREATED_ONLY",   task_count: 1, open_task_count: 1, overdue_task_count: 0, completed_task_count: 0, latest_completed_at: null,                  latest_task_created_at: "2026-08-10 10:00:00"}
+          - {opportunity_id: "OVERDUE",        task_count: 2, open_task_count: 1, overdue_task_count: 1, completed_task_count: 1, latest_completed_at: "2026-08-18 10:00:00", latest_task_created_at: "2026-08-01 10:00:00"}
+          - {opportunity_id: "ACTIVITY_14D",   task_count: 1, open_task_count: 0, overdue_task_count: 0, completed_task_count: 1, latest_completed_at: "2026-08-06 10:00:00", latest_task_created_at: "2026-08-01 10:00:00"}
+    expect:
+      rows:
+        - {opportunity_id: "STAGE_14D",      days_in_current_stage: 14, is_stale: false, has_recent_follow_up: true,  requires_follow_up: false, follow_up_reason: null,                   follow_up_status: "on_track"}
+        - {opportunity_id: "STAGE_15D",      days_in_current_stage: 15, is_stale: true,  has_recent_follow_up: true,  requires_follow_up: true,  follow_up_reason: "Stale in stage",       follow_up_status: "requires_follow_up"}
+        - {opportunity_id: "OLD_COMPLETION", days_in_current_stage: 5,  is_stale: false, has_recent_follow_up: false, requires_follow_up: true,  follow_up_reason: "No recent follow-up",  follow_up_status: "requires_follow_up"}
+        - {opportunity_id: "CREATED_ONLY",   days_in_current_stage: 5,  is_stale: false, has_recent_follow_up: true,  requires_follow_up: false, follow_up_reason: null,                   follow_up_status: "on_track"}
+        - {opportunity_id: "NO_TASKS",       days_in_current_stage: 5,  is_stale: false, has_recent_follow_up: false, requires_follow_up: true,  follow_up_reason: "No recent follow-up",  follow_up_status: "requires_follow_up"}
+        - {opportunity_id: "OVERDUE",        days_in_current_stage: 5,  is_stale: false, has_recent_follow_up: true,  requires_follow_up: true,  follow_up_reason: "Overdue tasks",        follow_up_status: "requires_follow_up"}
+        - {opportunity_id: "ACTIVITY_14D",   days_in_current_stage: 5,  is_stale: false, has_recent_follow_up: true,  requires_follow_up: false, follow_up_reason: null,                   follow_up_status: "on_track"}

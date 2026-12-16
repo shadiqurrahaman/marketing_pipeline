@@ -1,0 +1,33 @@
+version: 2
+
+seeds:
+  - name: stage_pipeline_category
+    description: >
+      Governed business mapping from CRM stage name to pipeline category, taken
+      verbatim from the Sales Operations "Pipeline category" definition. Any stage
+      not listed here (or an opportunity with no stage history) is categorised as
+      `unknown` in fct_sales_pipeline_health. This seed is the single place the
+      mapping lives.
+    config:
+      column_types:
+        stage_name: varchar
+        pipeline_category: varchar
+        stage_sort_order: integer
+    columns:
+      - name: stage_name
+        description: CRM stage name exactly as it appears in stage history.
+        data_tests:
+          - unique
+          - not_null
+      - name: pipeline_category
+        description: Business pipeline category for the stage.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["active", "on_hold", "won", "lost"]
+      - name: stage_sort_order
+        description: Funnel order of the stage, used to sort stage-level visuals.
+        data_tests:
+          - unique
+          - not_null

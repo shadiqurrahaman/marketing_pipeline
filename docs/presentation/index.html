@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sales Pipeline Follow-up Dashboard: Presentation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --text: #252423; --sub: #605E5C; --border: #E1DFDD; --grid: #EDEBE9; --canvas: #F3F2F1;
+    --blue: #118DFF; --navy: #12239E; --orange: #E66C37; --red: #D64550; --purple: #6B007B;
+    --gold: #F2C811; --dark: #252423; --green: #1AAB40;
+  }
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1b1a19; font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--text); }
+
+  .deck { position: relative; }
+  .slide { width: 1280px; height: 720px; background: #fff; position: relative; overflow: hidden; padding: 56px 64px 60px 64px; }
+  .slide .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--blue); margin-bottom: 8px; }
+  .slide h2 { font-size: 34px; font-weight: 600; margin: 0 0 22px 0; line-height: 1.2; }
+  .slide p, .slide li { font-size: 19px; line-height: 1.45; }
+  .slide ul { margin: 0; padding-left: 22px; }
+  .slide li { margin: 6px 0; }
+  .slide .lead { font-size: 21px; color: var(--sub); margin: 0 0 18px 0; }
+  .footer { position: absolute; left: 64px; right: 64px; bottom: 22px; display: flex; justify-content: space-between;
+            font-size: 12px; color: #8A8886; border-top: 1px solid var(--grid); padding-top: 8px; }
+  .accent { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--blue); }
+  .muted { color: var(--sub); }
+  b.blue { color: var(--blue); } b.orange { color: var(--orange); } b.red { color: var(--red); } b.navy { color: var(--navy); }
+
+  /* Title & closing slides */
+  .slide.dark { background: var(--dark); color: #fff; padding: 0; }
+  .slide.dark .inner { position: absolute; left: 80px; right: 80px; top: 180px; }
+  .slide.dark .kicker { font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+  .slide.dark h1 { font-size: 58px; font-weight: 600; margin: 14px 0 12px 0; line-height: 1.1; }
+  .slide.dark .subtitle { font-size: 24px; color: #C8C6C4; }
+  .slide.dark .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--gold); }
+  .slide.dark .meta { position: absolute; left: 80px; bottom: 60px; font-size: 17px; color: #C8C6C4; }
+  .slide.dark .meta b { color: #fff; }
+
+  /* Cards & grids */
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+  .card { border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 16px 18px; background: #fff; }
+  .card h3 { margin: 0 0 8px 0; font-size: 18px; font-weight: 600; }
+  .card p, .card li { font-size: 16px; line-height: 1.4; margin: 4px 0; }
+  .card.edge { border-left: 5px solid var(--blue); }
+  .card.edge.orange { border-left-color: var(--orange); } .card.edge.red { border-left-color: var(--red); }
+  .card.edge.navy { border-left-color: var(--navy); } .card.edge.purple { border-left-color: var(--purple); }
+  .card.edge.green { border-left-color: var(--green); }
+  .kpi .v { font-size: 38px; font-weight: 600; line-height: 1.1; }
+  .kpi .l { font-size: 15px; margin-top: 4px; }
+  .kpi .d { font-size: 13px; color: var(--sub); margin-top: 2px; }
+
+  /* Tables */
+  table.t { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  table.t th { text-align: left; font-weight: 600; padding: 8px 10px; border-bottom: 2px solid var(--text); white-space: nowrap; }
+  table.t td { padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  table.t tr:nth-child(even) td { background: #F7F7F7; }
+  table.t td.num, table.t th.num { text-align: right; }
+  code { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: .88em; background: #F3F2F1; padding: 1px 5px; border-radius: 3px; }
+  .pill { display: inline-block; font-size: 13px; padding: 2px 9px; border-radius: 10px; margin: 2px 4px 2px 0; }
+  .pill.ok { background: #DFF6DD; color: #107C10; } .pill.warn { background: #FFF4CE; color: #8A6300; }
+  .pill.stale { background: #FCE4D9; color: #9A3B12; } .pill.over { background: #F9D9DC; color: #A1202D; } .pill.nr { background: #E3E4F6; color: var(--navy); }
+
+  /* Lineage */
+  .lineage { display: flex; align-items: stretch; gap: 0; margin-top: 6px; }
+  .lcol { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .lcol .lh { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--sub); margin-bottom: 2px; }
+  .node { border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-size: 13.5px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .node.src { border-left: 4px solid #8A8886; } .node.stg { border-left: 4px solid var(--blue); }
+  .node.int { border-left: 4px solid var(--navy); } .node.seed { border-left: 4px solid var(--gold); }
+  .node.mart { border-left: 4px solid var(--orange); font-weight: 600; } .node.sem { border-left: 4px solid var(--purple); }
+  .node.exp { border-left: 4px solid var(--red); }
+  .arrow { width: 34px; display: flex; align-items: center; justify-content: center; color: #A19F9D; font-size: 26px; }
+
+  .shot { border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,.12); border-radius: 4px; }
+  .callout { background: #F3F9FF; border: 1px solid #C7E0F4; border-radius: 4px; padding: 12px 16px; font-size: 16px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; padding: 3px 10px; border-radius: 2px; margin-right: 8px; }
+
+  /* Screen mode: one slide at a time, scaled to fit */
+  @media screen {
+    body { height: 100vh; overflow: hidden; }
+    .slide { position: absolute; left: 50%; top: 50%; transform-origin: center center; display: none; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+    .slide.active { display: block; }
+    .hint { position: fixed; bottom: 10px; right: 14px; color: #8A8886; font-size: 12px; }
+  }
+  @media print {
+    html, body { background: #fff; height: auto; overflow: visible; }
+    .slide { position: relative !important; left: auto !important; top: auto !important;
+             transform: none !important; display: block !important; box-shadow: none !important;
+             page-break-after: always; break-after: page; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- 1. Title -->
+<section class="slide dark">
+  <div class="inner">
+    <div class="kicker">Data Analyst Technical Exercise · Sales Operations</div>
+    <h1>Sales Pipeline<br>Follow-up Dashboard</h1>
+    <div class="subtitle">A governed dbt dataset, semantic metrics and a one-page dashboard<br>that tell team leads which deals need follow-up, and why</div>
+  </div>
+  <div class="meta"><b>Shadiqur Rahaman</b> &nbsp;·&nbsp; dbt 1.12 · DuckDB · MetricFlow · Streamlit</div>
+  <div class="bar"></div>
+</section>
+
+<!-- 2. Problem -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Context</div>
+  <h2>Team leads can't see which active deals need attention</h2>
+  <div class="grid g2" style="margin-top:10px">
+    <div class="card edge orange">
+      <h3>Today</h3>
+      <ul>
+        <li>Opportunity status, ownership, stage history and CRM tasks live in <b>4 separate sources</b></li>
+        <li>No shared definition of "active", "stale" or "needs follow-up"</li>
+        <li>Prioritisation is manual and inconsistent across teams</li>
+      </ul>
+    </div>
+    <div class="card edge">
+      <h3>Goal</h3>
+      <ul>
+        <li>One <b>governed</b> dataset: one row per opportunity</li>
+        <li>Business rules and metrics defined <b>once</b>, reused everywhere</li>
+        <li>A follow-up queue that says <b>why</b> each deal needs action</li>
+        <li>Documented lineage from source to dashboard</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:22px">
+    <b>Deliverables:</b> dbt models · tests and docs · semantic model and 5 metrics · exposure · one-page dashboard · validation and summary
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>2</span></div>
+</section>
+
+<!-- 3. Approach -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Approach</div>
+  <h2>Lightweight, local and reproducible: no servers, no Docker</h2>
+  <div class="grid g4">
+    <div class="card edge"><h3>DuckDB</h3><p>Single-file warehouse. Reads the CSVs in place as dbt <b>sources</b>.</p></div>
+    <div class="card edge navy"><h3>dbt-core 1.12</h3><p>Staging, intermediate and mart models, data tests, unit tests, docs, exposure.</p></div>
+    <div class="card edge purple"><h3>MetricFlow</h3><p>dbt Semantic Layer using the <b>new v2 YAML spec</b> of the installed version.</p></div>
+    <div class="card edge orange"><h3>Streamlit</h3><p>One-page dashboard styled like Power BI, reading the governed mart.</p></div>
+  </div>
+  <h3 style="font-size:20px;margin:26px 0 10px 0">Principles</h3>
+  <div class="grid g3">
+    <div class="card"><p><b class="blue">Define once.</b> Thresholds are dbt vars, the stage mapping is a seed, and definitions are doc blocks.</p></div>
+    <div class="card"><p><b class="blue">Keep every row.</b> All 20 opportunities stay in the mart, so totals reconcile to the source.</p></div>
+    <div class="card"><p><b class="blue">Prove it.</b> Unit tests for edge cases, a golden test, and dashboard = metrics reconciliation.</p></div>
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>3</span></div>
+</section>
+
+<!-- 4. Model design -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 1 · dbt models</div>
+  <h2>Layered model; final grain is one row per opportunity</h2>
+  <div class="lineage">
+    <div class="lcol"><div class="lh">Sources (CSV)</div>
+      <div class="node src">src_crm_opportunities</div><div class="node src">src_sales_people</div>
+      <div class="node src">src_opportunity_stage_history</div><div class="node src">src_crm_tasks</div></div>
+    <div class="arrow">→</div>
+    <div class="lcol"><div class="lh">Staging · views</div>
+      <div class="node stg">stg_crm__opportunities</div><div class="node stg">stg_crm__sales_people</div>
+      <div class="node stg">stg_crm__opportunity_stage_history</div><div class="node stg">stg_crm__tasks</div></div>
+    <div class="arrow">→</div>
+    <div class="lcol"><div class="lh">Intermediate · views</div>
+      <div class="node int">int_opportunity_latest_stage</div><div class="node int">int_opportunity_task_activity</div>
+      <div class="node seed">seed: stage_pipeline_category</div></div>
+    <div class="arrow">→</div>
+    <div class="lcol"><div class="lh">Mart · table</div>
+      <div class="node mart">fct_sales_pipeline_health</div>
+      <div class="lh" style="margin-top:10px">Semantic layer</div>
+      <div class="node sem">semantic model + 8 metrics</div>
+      <div class="lh" style="margin-top:10px">Exposure</div>
+      <div class="node exp">Follow-up dashboard</div></div>
+  </div>
+  <div class="grid g3" style="margin-top:22px">
+    <div class="card"><p><b>Staging:</b> explicit type casts, booleans, <code>is_open</code> / <code>is_completed</code>. No business rules.</p></div>
+    <div class="card"><p><b>Intermediate:</b> latest stage, with a deterministic tie-break; task roll-up evaluated at the reporting date.</p></div>
+    <div class="card"><p><b>Mart:</b> LEFT JOINs (nothing dropped); all rules applied once, plus <i>why</i> columns.</p></div>
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>4</span></div>
+</section>
+
+<!-- 5. Business rules -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 1 · business logic</div>
+  <h2>Business definitions implemented as columns</h2>
+  <table class="t">
+    <tr><th>Rule</th><th>Definition (as of <code>reporting_date</code>)</th><th>Mart column</th></tr>
+    <tr><td>Pipeline category</td><td>Latest stage mapped via seed: active / on_hold / won / lost; anything else or no history → <b>unknown</b></td><td><code>pipeline_category</code></td></tr>
+    <tr><td>Eligible active</td><td>Not test · owner exists and active · Sales Rep or Sales Manager · category active</td><td><code>is_eligible_active</code>, <code>ineligibility_reason</code></td></tr>
+    <tr><td>Stale</td><td>Eligible and <b>&gt; 14 days</b> since the latest stage change</td><td><code>is_stale</code>, <code>days_in_current_stage</code></td></tr>
+    <tr><td>Open / overdue task</td><td>Open = status not Completed · Overdue = open, non-null due date, due before the reporting date</td><td><code>open_task_count</code>, <code>overdue_task_count</code></td></tr>
+    <tr><td>Recent follow-up</td><td>Task completed in the last 14 days; <b>only if none ever completed</b>, use the latest task creation date</td><td><code>has_recent_follow_up</code></td></tr>
+    <tr><td>Requires follow-up</td><td>Eligible and (stale OR overdue task OR no recent follow-up)</td><td><code>requires_follow_up</code>, <code>follow_up_reason</code></td></tr>
+  </table>
+  <p class="muted" style="font-size:15px;margin-top:14px">Thresholds live in <code>dbt_project.yml</code> vars (<code>reporting_date</code>, <code>stale_threshold_days</code>, <code>recent_follow_up_window_days</code>, <code>eligible_owner_roles</code>). Definitions are dbt doc blocks reused in the YAML docs.</p>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>5</span></div>
+</section>
+
+<!-- 6. Data traps -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 1 · edge cases</div>
+  <h2>The data contains deliberate traps, and each one is handled</h2>
+  <table class="t">
+    <tr><th>Trap</th><th>Where</th><th>Handling</th></tr>
+    <tr><td>Owner id doesn't exist</td><td>OPP-013 → E404</td><td>LEFT JOIN keeps the row · <code>owner_not_found</code> · warn-level relationship test</td></tr>
+    <tr><td>Inactive owner / wrong role</td><td>OPP-007, 012 · OPP-008 (SDR), 009 (AE)</td><td>Not eligible · reason recorded</td></tr>
+    <tr><td>Test record</td><td>OPP-015</td><td>Kept in the mart (grain), excluded from eligibility</td></tr>
+    <tr><td>Stage not in the mapping</td><td>OPP-019 "Discovery"</td><td><code>unknown</code> as the spec says · warn test flags it ($132K)</td></tr>
+    <tr><td>Two stage changes at the same timestamp</td><td>OPP-020</td><td>Tie-break on highest <code>stage_event_id</code> → Negotiation</td></tr>
+    <tr><td>Missing amount</td><td>OPP-010</td><td>Counts in opportunity counts, $0 in amount metrics, shown as "(Blank)"</td></tr>
+    <tr><td>Tasks with no opportunity · open task with no due date</td><td>T025, T026 · T014</td><td>Excluded and flagged · open but never overdue</td></tr>
+    <tr><td>Old completion plus a newer open task</td><td>OPP-011</td><td>Fallback only without completions → <b>no</b> recent follow-up</td></tr>
+  </table>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>6</span></div>
+</section>
+
+<!-- 7. Tests -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 2 · tests and documentation</div>
+  <h2>70 checks pass; 4 warnings deliberately surface data issues</h2>
+  <div class="grid g4" style="margin-bottom:18px">
+    <div class="card kpi edge green"><div class="v">61</div><div class="l">Data tests</div><div class="d">generic + singular</div></div>
+    <div class="card kpi edge navy"><div class="v">4</div><div class="l">Unit tests</div><div class="d">dbt 1.8+ mocked inputs</div></div>
+    <div class="card kpi edge orange"><div class="v">4</div><div class="l">Expected warnings</div><div class="d">known source data issues</div></div>
+    <div class="card kpi edge"><div class="v">100%</div><div class="l">Mart columns documented</div><div class="d">YAML + doc blocks</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Grain and values</h3>
+      <ul>
+        <li><code>unique</code> + <code>not_null</code> on <code>opportunity_id</code></li>
+        <li>Exactly one mart row per source opportunity</li>
+        <li><code>accepted_values</code>: category, status, reasons</li>
+        <li><b>Golden test</b>: KPIs equal an independent Python calculation</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Business logic</h3>
+      <ul>
+        <li>Invariants: stale ⇒ eligible · overdue ≤ open · flag = definition</li>
+        <li>Unit: <b>14 vs 15 days</b> stale boundary · 14-day window inclusive</li>
+        <li>Unit: completed-task fallback rule · tie-break · overdue rules</li>
+        <li>Unit: each eligibility rule on its own · unknown stage · no history</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>7</span></div>
+</section>
+
+<!-- 8. Semantic layer -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 3 · semantic model and metrics</div>
+  <h2>Metrics defined once in the dbt Semantic Layer (v2 spec)</h2>
+  <div class="grid" style="grid-template-columns: 1fr 2.1fr; gap:22px">
+    <div class="card edge purple">
+      <h3>Semantic model</h3>
+      <p><b>Primary entity:</b> <code>opportunity</code></p>
+      <p><b>Default time:</b> <code>reporting_date</code><br><span class="muted">a snapshot fact, so metrics are "as of" a date and ready for daily snapshots</span></p>
+      <p><b>Dimensions:</b> team lead, owner, role, stage, pipeline category, eligibility, stale, overdue, follow-up status and reason</p>
+    </div>
+    <table class="t">
+      <tr><th>Metric</th><th>Type</th><th>Filter / formula</th></tr>
+      <tr><td>Eligible active pipeline amount</td><td>sum</td><td><code>is_eligible_active</code></td></tr>
+      <tr><td>Stale pipeline amount</td><td>sum</td><td><code>is_stale</code></td></tr>
+      <tr><td>Stale opportunity count</td><td>count</td><td><code>is_stale</code></td></tr>
+      <tr><td>Stale pipeline rate</td><td>ratio</td><td>stale $ ÷ eligible $ <span class="muted">(value at risk)</span></td></tr>
+      <tr><td><b>Pipeline requiring follow-up</b> <span class="muted">(task metric)</span></td><td>sum</td><td><code>requires_follow_up</code></td></tr>
+      <tr><td class="muted">+ 3 supporting counts</td><td class="muted">count</td><td class="muted">eligible · follow-up · overdue-task opps</td></tr>
+    </table>
+  </div>
+  <div class="callout" style="margin-top:20px"><code>mf validate-configs</code> → semantics, dimensions, entities, measures and metrics validated against the warehouse: <b>0 errors, 0 warnings</b></div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>8</span></div>
+</section>
+
+<!-- 9. Exposure & consistency -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 4 · exposure and lineage</div>
+  <h2>One definition everywhere: dashboard numbers are proven equal to the metrics</h2>
+  <div class="grid g2">
+    <div class="card edge red">
+      <h3>Exposure: <code>sales_pipeline_follow_up_dashboard</code></h3>
+      <ul>
+        <li>type <b>dashboard</b> · maturity medium · owner Sales Operations Analytics</li>
+        <li>depends on <code>fct_sales_pipeline_health</code> and the 5 required metrics</li>
+        <li>appears in the dbt docs lineage graph, source → exposure</li>
+      </ul>
+    </div>
+    <div class="card edge green">
+      <h3>Reconciliation: <code>scripts/reconcile_metrics.py</code></h3>
+      <ul>
+        <li>Queries every metric through <b>MetricFlow</b></li>
+        <li>Computes the dashboard KPIs from the same mart flags</li>
+        <li>Compares overall and per team lead: <b>32 / 32 match</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:22px">
+    The dashboard contains <b>no business rules</b>. It only filters on the flags computed by the mart, using the same filters as the semantic metrics
+    (<code>dashboard/metrics.py</code> maps each KPI to its metric name).
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>9</span></div>
+</section>
+
+<!-- 10. Dashboard -->
+<section class="slide" style="padding:40px 56px 56px 56px"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 5 · visualization</div>
+  <h2 style="margin-bottom:14px">One-page dashboard: KPIs, team leads, bottleneck, follow-up queue</h2>
+  <div style="display:flex; gap:22px; align-items:flex-start">
+    <img class="shot" src="../img/dashboard.png" alt="Dashboard" style="height:530px">
+    <div style="flex:1">
+      <div class="card edge" style="margin-bottom:10px"><p><b>KPI summary</b>: the 5 required metrics</p></div>
+      <div class="card edge orange" style="margin-bottom:10px"><p><b>Team-lead comparison</b>: eligible vs stale $, stale rate</p></div>
+      <div class="card edge purple" style="margin-bottom:10px"><p><b>Bottleneck</b>: $ by stage + avg days in stage vs the 14-day line</p></div>
+      <div class="card edge red" style="margin-bottom:10px"><p><b>Follow-up queue</b>: owner, lead, stage, amount, days, open/overdue, <b>reason</b></p></div>
+      <div class="card edge navy"><p><b>Team-lead slicer</b>, Power BI look, PNG/PDF export</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>10</span></div>
+</section>
+
+<!-- 11. Results -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Results · as of 20 Aug 2026</div>
+  <h2>Over two-thirds of eligible pipeline value is stale</h2>
+  <div class="grid g5" style="margin-bottom:20px">
+    <div class="card kpi edge"><div class="v">$1.07M</div><div class="l">Eligible active pipeline</div><div class="d">10 opportunities</div></div>
+    <div class="card kpi edge orange"><div class="v">$739K</div><div class="l">Stale pipeline</div><div class="d">&gt; 14 days in stage</div></div>
+    <div class="card kpi edge orange"><div class="v">69.1%</div><div class="l">Stale pipeline rate</div><div class="d">by value</div></div>
+    <div class="card kpi edge orange"><div class="v">6</div><div class="l">Stale opportunities</div><div class="d">of 10 eligible</div></div>
+    <div class="card kpi edge red"><div class="v">$849K</div><div class="l">Requiring follow-up</div><div class="d">7 opps · 4 with overdue tasks</div></div>
+  </div>
+  <table class="t">
+    <tr><th>Team lead</th><th class="num">Eligible $</th><th class="num">Stale $</th><th class="num">Stale rate</th><th class="num">Follow-up $</th></tr>
+    <tr><td>Jordan Smith</td><td class="num">$443K</td><td class="num">$345K</td><td class="num"><b class="orange">77.9%</b></td><td class="num">$345K</td></tr>
+    <tr><td>Morgan Lee</td><td class="num">$458K</td><td class="num">$335K</td><td class="num"><b class="orange">73.1%</b></td><td class="num">$335K</td></tr>
+    <tr><td>Casey Nguyen</td><td class="num">$169K</td><td class="num">$59K</td><td class="num">34.9%</td><td class="num">$169K</td></tr>
+  </table>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>11</span></div>
+</section>
+
+<!-- 12. Observations -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Observations</div>
+  <h2>One risk, one recommended action</h2>
+  <div class="card edge orange" style="margin-bottom:18px">
+    <p><span class="tag" style="background:var(--orange)">RISK</span><b>Late-stage deals are stalling, and some pipeline is invisible.</b></p>
+    <ul>
+      <li>Proposal + Negotiation hold <b>$804K (75%)</b> of eligible pipeline at an average of <b>32 days</b> in stage</li>
+      <li>The two largest deals are stale <i>and</i> overdue: <b>Wide World Importers $300K (51 days)</b> and <b>Fabrikam $210K (50 days)</b></li>
+      <li><b>$435K</b> of active-stage pipeline (5 opps) sits with inactive, missing or non-quota owners, so it's outside the queue</li>
+    </ul>
+  </div>
+  <div class="card edge">
+    <p><span class="tag" style="background:var(--blue)">ACTION</span><b>Reassign ownerless pipeline and run a weekly late-stage deal review.</b></p>
+    <ul>
+      <li>Move the 5 ownership-gap opportunities to active Sales Representatives so they enter the governed pipeline</li>
+      <li>Every Proposal/Negotiation deal older than 14 days needs a next step with a due date, starting with stale deals that have overdue tasks</li>
+    </ul>
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>12</span></div>
+</section>
+
+<!-- 13. Validation -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Deliverable 6 · validation</div>
+  <h2>Every command run from a clean state; output saved in <code>docs/validation/</code></h2>
+  <table class="t">
+    <tr><th>Command</th><th>Result</th></tr>
+    <tr><td><code>dbt debug</code></td><td><span class="pill ok">PASS</span> All checks passed</td></tr>
+    <tr><td><code>dbt parse</code></td><td><span class="pill ok">PASS</span> No warnings or deprecations</td></tr>
+    <tr><td><code>dbt build</code></td><td><span class="pill ok">PASS=70</span><span class="pill warn">WARN=4</span> ERROR=0 · 8 models, 1 seed, 61 data tests, 4 unit tests, 1 exposure</td></tr>
+    <tr><td><code>mf validate-configs --show-all</code></td><td><span class="pill ok">PASS</span> 0 errors · 0 future errors · 0 warnings</td></tr>
+    <tr><td><code>mf query --metrics …</code></td><td>$1.07M · $739K · 0.6907 · 6 · $849K (overall and by team lead)</td></tr>
+    <tr><td><code>python scripts/reconcile_metrics.py</code></td><td><span class="pill ok">PASS</span> 0 mismatches across 32 checks</td></tr>
+    <tr><td><code>dbt docs generate</code></td><td><span class="pill ok">PASS</span> Catalog written</td></tr>
+  </table>
+  <p class="muted" style="font-size:15px;margin-top:14px">Step-by-step reproduction with expected outputs: <code>docs/INSTALL_AND_CHECK.md</code></p>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>13</span></div>
+</section>
+
+<!-- 14. Assumptions & limitations -->
+<section class="slide"><div class="accent"></div>
+  <div class="eyebrow">Assumptions and next steps</div>
+  <h2>Decisions made where the brief was open</h2>
+  <div class="grid g2">
+    <div class="card edge navy">
+      <h3>Notable assumptions</h3>
+      <ul>
+        <li><b>Reporting date 2026-08-20</b> (last data date), set as a var. At 08-21, stale goes from 6 to 7</li>
+        <li>Whole calendar days · stale is <b>&gt; 14</b> · recent is <b>0–14</b> inclusive</li>
+        <li>Stale rate is <b>amount-based</b> (count-based = 60%)</li>
+        <li>Unknown or missing data fails safe: not eligible</li>
+        <li>"Discovery" kept as <code>unknown</code>, as the spec says, and flagged</li>
+      </ul>
+    </div>
+    <div class="card edge green">
+      <h3>Limitations → recommended follow-up</h3>
+      <ul>
+        <li>Current-state only → dbt snapshots + daily mart snapshot for trends</li>
+        <li>Team lead is free text → add a <code>team_lead_id</code> key</li>
+        <li>Confirm Discovery / On Hold rules and stage-specific thresholds with Sales Ops</li>
+        <li>Fix source issues: E404 owner, orphan tasks, missing amount</li>
+        <li>CI: <code>dbt build</code> + <code>mf validate-configs</code> on every PR, daily schedule</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>Sales Pipeline Follow-up · Shadiqur Rahaman</span><span>14</span></div>
+</section>
+
+<!-- 15. Close -->
+<section class="slide dark">
+  <div class="inner">
+    <div class="kicker">Thank you</div>
+    <h1>Questions?</h1>
+    <div class="subtitle">Code, docs, validation logs and the dashboard:<br><b style="color:#fff">github.com/shadiqurrahaman/marketing_pipeline</b></div>
+  </div>
+  <div class="meta"><b>Shadiqur Rahaman</b> &nbsp;·&nbsp; README.md · docs/INSTALL_AND_CHECK.md · docs/img/dashboard.pdf</div>
+  <div class="bar"></div>
+</section>
+
+</div>
+<div class="hint">← → to navigate · F for full screen</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = Math.max(0, Math.min(slides.length - 1, parseInt(location.hash.slice(1) || '1', 10) - 1));
+  function fit() {
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.96;
+    slides.forEach(el => el.style.transform = `translate(-50%, -50%) scale(${s})`);
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1);
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+    if (e.key.toLowerCase() === 'f') document.documentElement.requestFullscreen?.();
+  });
+  document.addEventListener('click', e => show(e.clientX > window.innerWidth / 2 ? i + 1 : i - 1));
+  window.addEventListener('resize', fit);
+  fit(); show(i);
+</script>
+</body>
+</html>

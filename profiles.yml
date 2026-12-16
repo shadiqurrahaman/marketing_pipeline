@@ -1,0 +1,8 @@
+sales_pipeline:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Single local file; no server or Docker needed.
+      path: "{{ env_var('DUCKDB_PATH', 'sales_pipeline.duckdb') }}"
+      threads: 4

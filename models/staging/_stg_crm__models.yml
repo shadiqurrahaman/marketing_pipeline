@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: stg_crm__opportunities
+    description: Typed and cleaned CRM opportunities. One row per opportunity.
+    columns:
+      - name: opportunity_id
+        description: CRM opportunity identifier.
+        data_tests: [unique, not_null]
+      - name: opportunity_name
+        description: Opportunity display name.
+      - name: owner_id
+        description: Employee id of the opportunity owner (may not exist in sales people).
+      - name: amount
+        description: Opportunity value. Null when not entered in the CRM.
+      - name: created_at
+        description: Opportunity creation timestamp.
+      - name: created_date
+        description: Opportunity creation date.
+      - name: is_test_record
+        description: True for test/dummy CRM records. Null is treated as false.
+        data_tests: [not_null]
+
+  - name: stg_crm__sales_people
+    description: Typed sales employees (current state). One row per employee.
+    columns:
+      - name: employee_id
+        description: Employee identifier.
+        data_tests: [unique, not_null]
+      - name: employee_name
+        description: Employee full name.
+      - name: role
+        description: Current sales role.
+      - name: team_lead
+        description: Name of the employee's team lead (free text, not a key).
+      - name: is_active
+        description: True when the employee is currently active. Null is treated as false.
+        data_tests: [not_null]
+
+  - name: stg_crm__opportunity_stage_history
+    description: Typed stage change events. One row per stage event.
+    columns:
+      - name: stage_event_id
+        description: Stage event identifier; used as the tie-breaker for same-timestamp changes.
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        description: Opportunity the event belongs to.
+        data_tests: [not_null]
+      - name: stage_name
+        description: CRM stage entered at this event.
+        data_tests: [not_null]
+      - name: changed_at
+        description: Timestamp the opportunity entered the stage.
+        data_tests: [not_null]
+
+  - name: stg_crm__tasks
+    description: Typed CRM tasks. One row per task. Includes tasks with no opportunity (filtered downstream).
+    columns:
+      - name: task_id
+        description: Task identifier.
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        description: Opportunity the task belongs to. Null for orphan tasks.
+      - name: task_status
+        description: CRM task status (Not Started, In Progress, Completed).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Not Started", "In Progress", "Completed"]
+      - name: created_at
+        description: Task creation timestamp.
+      - name: due_date
+        description: Task due date. Null tasks can never be overdue.
+      - name: completed_at
+        description: Task completion timestamp (only for completed tasks).
+      - name: is_completed
+        description: True when task_status = 'Completed'.
+      - name: is_open
+        description: "{{ doc('open_task') }}"

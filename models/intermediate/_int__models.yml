@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: int_opportunity_latest_stage
+    description: >
+      Latest stage per opportunity from stage history. One row per opportunity
+      that has at least one stage event.
+    columns:
+      - name: opportunity_id
+        description: Opportunity identifier.
+        data_tests: [unique, not_null]
+      - name: latest_stage
+        description: "{{ doc('latest_stage') }}"
+        data_tests: [not_null]
+      - name: latest_stage_changed_at
+        description: Timestamp of the latest stage change.
+        data_tests: [not_null]
+      - name: latest_stage_event_id
+        description: stage_event_id of the latest stage change.
+      - name: stage_change_count
+        description: Number of stage events recorded for the opportunity.
+
+  - name: int_opportunity_task_activity
+    description: >
+      Task roll-up per opportunity, evaluated at the reporting date. One row per
+      opportunity that has at least one task. Orphan tasks are excluded.
+    columns:
+      - name: opportunity_id
+        description: Opportunity identifier.
+        data_tests: [unique, not_null]
+      - name: task_count
+        description: Total tasks linked to the opportunity.
+      - name: open_task_count
+        description: "Count of open tasks. {{ doc('open_task') }}"
+      - name: overdue_task_count
+        description: "Count of overdue tasks. {{ doc('overdue_task') }}"
+      - name: completed_task_count
+        description: Count of completed tasks.
+      - name: latest_completed_at
+        description: Latest completed_at across completed tasks.
+      - name: latest_task_created_at
+        description: Latest created_at across all tasks.
+
+unit_tests:
+  - name: latest_stage_breaks_timestamp_ties_by_stage_event_id
+    description: Two stage events at the same timestamp resolve to the higher stage_event_id.
+    model: int_opportunity_latest_stage
+    given:
+      - input: ref('stg_crm__opportunity_stage_history')
+        rows:
+          - {stage_event_id: 1, opportunity_id: "A", stage_name: "New",         changed_at: "2026-08-01 09:00:00"}
+          - {stage_event_id: 2, opportunity_id: "A", stage_name: "Proposal",    changed_at: "2026-08-04 09:30:00"}
+          - {stage_event_id: 3, opportunity_id: "A", stage_name: "Negotiation", changed_at: "2026-08-04 09:30:00"}
+          - {stage_event_id: 4, opportunity_id: "B", stage_name: "Qualified",   changed_at: "2026-08-10 09:00:00"}
+          - {stage_event_id: 5, opportunity_id: "B", stage_name: "New",         changed_at: "2026-08-01 09:00:00"}
+    expect:
+      rows:
+        - {opportunity_id: "A", latest_stage: "Negotiation", latest_stage_event_id: 3, stage_change_count: 3}
+        - {opportunity_id: "B", latest_stage: "Qualified",   latest_stage_event_id: 4, stage_change_count: 2}
+
+  - name: task_activity_overdue_and_open_rules
+    description: >
+      Overdue requires open + non-null due_date + due_date before the reporting date.
+      A task due ON the reporting date is not overdue. Orphan tasks are excluded.
+    model: int_opportunity_task_activity
+    overrides:
+      vars:
+        reporting_date: "2026-08-20"
+    given:
+      - input: ref('stg_crm__tasks')
+        rows:
+          - {task_id: "1", opportunity_id: "A", is_open: true,  is_completed: false, due_date: "2026-08-19", created_at: "2026-08-01 09:00:00", completed_at: null}
+          - {task_id: "2", opportunity_id: "A", is_open: true,  is_completed: false, due_date: "2026-08-20", created_at: "2026-08-02 09:00:00", completed_at: null}
+          - {task_id: "3", opportunity_id: "A", is_open: true,  is_completed: false, due_date: null,         created_at: "2026-08-03 09:00:00", completed_at: null}
+          - {task_id: "4", opportunity_id: "A", is_open: false, is_completed: true,  due_date: "2026-07-01", created_at: "2026-06-25 09:00:00", completed_at: "2026-07-05 10:00:00"}
+          - {task_id: "5", opportunity_id: null, is_open: true, is_completed: false, due_date: "2026-08-01", created_at: "2026-08-01 09:00:00", completed_at: null}
+    expect:
+      rows:
+        - {opportunity_id: "A", task_count: 4, open_task_count: 3, overdue_task_count: 1, completed_task_count: 1, latest_completed_at: "2026-07-05 10:00:00", latest_task_created_at: "2026-08-03 09:00:00"}

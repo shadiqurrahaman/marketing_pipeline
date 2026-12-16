@@ -1,0 +1,56 @@
+version: 2
+
+sources:
+  - name: crm
+    description: >
+      Candidate CRM extracts (sales_pipeline_candidate_data folder). DuckDB reads
+      the CSV files in place; every column is read as text and typed explicitly
+      in the staging layer so type problems fail loudly instead of being guessed.
+    config:
+      meta:
+        external_location: "read_csv('sales_pipeline_candidate_data/{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: src_crm_opportunities
+        description: One row per CRM opportunity.
+        columns:
+          - name: opportunity_id
+            data_tests: [unique, not_null]
+          - name: owner_id
+            description: Employee id of the opportunity owner.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('crm', 'src_sales_people')
+                    field: employee_id
+                  config:
+                    severity: warn  # known orphan: OPP-013 -> E404 (handled as ineligible)
+
+      - name: src_sales_people
+        description: One row per sales employee (current state, no history).
+        columns:
+          - name: employee_id
+            data_tests: [unique, not_null]
+
+      - name: src_opportunity_stage_history
+        description: One row per stage change event for an opportunity.
+        columns:
+          - name: stage_event_id
+            data_tests: [unique, not_null]
+          - name: opportunity_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('crm', 'src_crm_opportunities')
+                    field: opportunity_id
+
+      - name: src_crm_tasks
+        description: One row per CRM follow-up task.
+        columns:
+          - name: task_id
+            data_tests: [unique, not_null]
+          - name: opportunity_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn  # known: T025, T026 have no opportunity; excluded downstream

@@ -1,0 +1,51 @@
+name: sales_pipeline
+version: "1.0.0"
+config-version: 2
+profile: sales_pipeline
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+# ---------------------------------------------------------------------------
+# Business parameters. These are the ONLY place the thresholds live.
+# Override at run time, e.g.:
+#   dbt build --vars '{"reporting_date": "2026-08-21"}'
+# ---------------------------------------------------------------------------
+vars:
+  # The "as of" date every day-count and flag is measured against.
+  # Defaults to the last activity date in the candidate data so results are
+  # reproducible (using current_date would make every opportunity stale).
+  reporting_date: "2026-08-20"
+  # Stale = latest stage change MORE THAN this many days before reporting date.
+  stale_threshold_days: 14
+  # Recent follow-up = task activity within the last N days (inclusive).
+  recent_follow_up_window_days: 14
+  # Owner roles that may hold eligible active pipeline.
+  eligible_owner_roles: ["Sales Representative", "Sales Manager"]
+
+models:
+  sales_pipeline:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+    utilities:
+      +materialized: table
+      +schema: utilities
+
+seeds:
+  sales_pipeline:
+    +schema: reference
+
+data_tests:
+  sales_pipeline:
+    +store_failures: false
