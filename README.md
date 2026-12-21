@@ -243,46 +243,29 @@ Full output is in [docs/validation/](docs/validation/). Every run starts from a 
 
 ## 6. Notable assumptions
 
-1. **Reporting date = 2026-08-20.** This is the last activity date in the data, and it's a var. `current_date` would make everything stale. Results are sensitive to it: at 2026-08-21, stale goes from 6 to 7 and the rate from 69% to 79%.
-2. **Day counts are whole calendar days** (`reporting_date − event date`). Stale means **> 14** (14 is not stale). Recent follow-up means **0–14 days inclusive**. Overdue means `due_date < reporting_date`.
-3. **Recent follow-up uses the latest completion date.** It falls back to the latest task creation date **only when no task was ever completed**. So OPP-011, which has an old completed task and a newer open one, has *no* recent follow-up. An opportunity with no tasks has no recent follow-up.
-4. **`latest_task_activity_at` follows the same rule**, so "days since last activity" always agrees with the flag.
-5. **Ties on stage timestamp** go to the highest `stage_event_id` (OPP-020 → Negotiation).
-6. **Missing or unknown data fails safe:**
-   - An owner id with no employee record, or a missing `is_active` flag, makes the opportunity ineligible.
-   - A missing test flag counts as not a test record.
-   - "Discovery" is not in the business mapping, so it is `unknown` and not eligible, as the spec says.
-7. **Null amount (OPP-010):** the opportunity stays eligible and counts in opportunity counts, but adds $0 to amount metrics. It is shown as "(Blank)".
-8. **Stale pipeline rate is amount-based.** The count-based rate (60%) can be derived from the count metrics.
-9. **Orphan tasks** (no `opportunity_id`) can't be attributed to an opportunity, so they are excluded and flagged by a warn-level test.
-10. **Timestamps are treated as one local timezone**, because none is given.
+| Topic | Choice |
+|---|---|
+| Reporting date | **2026-08-20**, the last date in the data (a dbt var). One day later, stale goes from 6 to 7. |
+| Day counting | Whole calendar days. Stale = **more than 14** (14 is not stale). Recent = 0–14 days. Overdue = due before the reporting date. |
+| Recent follow-up | Last completed task. Task creation date is used only if no task was ever completed. No tasks = no recent follow-up. |
+| Stale rate | By **amount** (69.1%). By count it would be 60%. |
+| Stage ties | Same timestamp: the highest `stage_event_id` wins (OPP-020). |
+| Missing data | Owner not found or no active flag → not eligible. No amount → eligible, counts as $0 (OPP-010). Tasks with no opportunity → excluded. |
+| Timezone | None given; all timestamps treated as one local time. |
 
-## 7. Limitations and recommended follow-up
+## 7. Limitations and follow-up
 
-- **Current state only.** Role, active status and team lead have no history, so the mart is not a historical reconstruction. Recommendation: dbt snapshots of sales people, plus a daily snapshot of the mart, to trend stale rate over time. `reporting_date` is already the default time dimension, ready for that.
-- **Team lead is a free-text name with no key.** Recommendation: add `team_lead_id` in the CRM.
-- **Confirm with Sales Ops:**
-  - whether "Discovery" should map to `active` ($132K currently excluded)
-  - whether On Hold deals need their own follow-up rule
-  - whether the 14-day thresholds should vary by stage
-- **Data-quality fixes at source:** owner `E404`, orphan tasks, the missing amount, inactive owners holding open deals, and open tasks with no due date.
-- **Dashboard serving.** The dashboard reads the mart with the same filters as the semantic metrics (proved by `reconcile_metrics.py`) instead of querying the Semantic Layer API. In dbt Cloud it could query the Semantic Layer directly.
-- **Production setup:** add CI (`dbt build` + `mf validate-configs` on every PR) and schedule the build daily.
+- **No history:** owner role, status and team lead are current values only. Add dbt snapshots to trend over time.
+- **Team lead is free text:** add a `team_lead_id` in the CRM.
+- **Fix at source:** owner `E404`, 2 orphan tasks, 1 missing amount, inactive owners on open deals, open tasks with no due date.
+- **Dashboard** reads the mart, not the Semantic Layer API (same numbers, proved by `reconcile_metrics.py`).
+- **Production:** run `dbt build` + `mf validate-configs` in CI and schedule a daily build.
 
-### Two open questions for Sales Ops
-
-The data can't answer these two questions; the business has to decide. I followed the brief as written and flagged both.
-
-**1. Should Account Executives count as eligible owners?**
-- The brief allows only Sales Representatives and Sales Managers to own eligible deals.
-- OPP-009, Woodgrove migration ($175K, Proposal), is owned by an active **Account Executive**, so it is excluded and never reaches the follow-up queue.
-- In most sales teams Account Executives carry quota, so this may be an oversight in the rule rather than a deliberate choice.
-- **If yes:** add the role to `eligible_owner_roles` in `dbt_project.yml`. **If no:** reassign the deal to an eligible owner.
-
-**2. Are the 9 skipped stages normal practice, or is stage history missing?**
-- The funnel is New → Qualified → Proposal → Negotiation, but there are 9 changes that skip a step, e.g. OPP-003 goes New → Negotiation (`warn_skipped_pipeline_stages`).
-- **If normal practice:** reps move a deal straight to its real stage, and nothing needs to change.
-- **If history is missing:** the CRM is not recording every change. Current numbers are not affected, because staleness only uses the latest stage change. But stage-duration and conversion analysis couldn't be trusted.
+**Open questions for Sales Ops:**
+1. **Should Account Executives be eligible owners?** OPP-009 ($175K) is excluded only because of the owner's role.
+2. **Are the 9 skipped stages normal, or is stage history missing?** Today's numbers are not affected, but funnel analysis would be.
+3. Should "Discovery" count as active? ($132K excluded.)
+4. Do On Hold deals need a follow-up rule, and should the 14-day limits vary by stage?
 
 ---
 
