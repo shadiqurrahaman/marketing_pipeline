@@ -146,6 +146,19 @@ models:
           - accepted_values:
               arguments:
                 values: ["requires_follow_up", "on_track", "not_eligible"]
+
+      # ---------- data gap: open pipeline outside the follow-up queue ----------
+      - name: is_excluded_open_pipeline
+        description: "{{ doc('is_excluded_open_pipeline') }}"
+        dimension: categorical
+        data_tests: [not_null]
+      - name: excluded_open_pipeline_reason
+        description: "{{ doc('excluded_open_pipeline_reason') }}"
+        dimension: categorical
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["owner_not_found", "owner_inactive", "owner_role_not_eligible", "unknown_stage"]
       - name: reporting_date
         description: "{{ doc('reporting_date') }}"
         granularity: day
@@ -232,6 +245,28 @@ models:
           - "{{ Dimension('opportunity__is_eligible_active') }} = true"
           - "{{ Dimension('opportunity__has_overdue_tasks') }} = true"
 
+      - name: excluded_open_pipeline_amount
+        label: Open Pipeline Outside Follow-up
+        description: >
+          Data-gap metric. Total amount of real (non-test) opportunities in an
+          open stage (pipeline category active or unknown) that fail an
+          eligibility rule (owner missing, owner inactive, owner role not
+          eligible, or stage not in the governed mapping). These deals are not
+          in the eligible pipeline, so they never reach the follow-up queue.
+          On Hold, won and lost deals are not counted. Null amounts contribute 0.
+        type: simple
+        agg: sum
+        expr: amount
+        filter: "{{ Dimension('opportunity__is_excluded_open_pipeline') }} = true"
+
+      - name: excluded_open_pipeline_count
+        label: Open Opportunities Outside Follow-up
+        description: Number of opportunities counted in excluded_open_pipeline_amount (supporting metric).
+        type: simple
+        agg: count_distinct
+        expr: opportunity_id
+        filter: "{{ Dimension('opportunity__is_excluded_open_pipeline') }} = true"
+
 unit_tests:
   - name: fct_eligibility_rules
     description: >
@@ -278,15 +313,15 @@ unit_tests:
         rows: []
     expect:
       rows:
-        - {opportunity_id: "ELIGIBLE",  pipeline_category: "active",  is_eligible_active: true,  ineligibility_reason: null}
-        - {opportunity_id: "TEST",      pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "test_record"}
-        - {opportunity_id: "NO_OWNER",  pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_not_found"}
-        - {opportunity_id: "INACTIVE",  pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_inactive"}
-        - {opportunity_id: "SDR",       pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_role_not_eligible"}
-        - {opportunity_id: "MANAGER",   pipeline_category: "active",  is_eligible_active: true,  ineligibility_reason: null}
-        - {opportunity_id: "ON_HOLD",   pipeline_category: "on_hold", is_eligible_active: false, ineligibility_reason: "pipeline_not_active"}
-        - {opportunity_id: "DISCOVERY", pipeline_category: "unknown", is_eligible_active: false, ineligibility_reason: "pipeline_not_active"}
-        - {opportunity_id: "NO_STAGES", pipeline_category: "unknown", is_eligible_active: false, ineligibility_reason: "pipeline_not_active"}
+        - {opportunity_id: "ELIGIBLE",  pipeline_category: "active",  is_eligible_active: true,  ineligibility_reason: null,                      is_excluded_open_pipeline: false, excluded_open_pipeline_reason: null}
+        - {opportunity_id: "TEST",      pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "test_record",             is_excluded_open_pipeline: false, excluded_open_pipeline_reason: null}
+        - {opportunity_id: "NO_OWNER",  pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_not_found",         is_excluded_open_pipeline: true,  excluded_open_pipeline_reason: "owner_not_found"}
+        - {opportunity_id: "INACTIVE",  pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_inactive",          is_excluded_open_pipeline: true,  excluded_open_pipeline_reason: "owner_inactive"}
+        - {opportunity_id: "SDR",       pipeline_category: "active",  is_eligible_active: false, ineligibility_reason: "owner_role_not_eligible", is_excluded_open_pipeline: true,  excluded_open_pipeline_reason: "owner_role_not_eligible"}
+        - {opportunity_id: "MANAGER",   pipeline_category: "active",  is_eligible_active: true,  ineligibility_reason: null,                      is_excluded_open_pipeline: false, excluded_open_pipeline_reason: null}
+        - {opportunity_id: "ON_HOLD",   pipeline_category: "on_hold", is_eligible_active: false, ineligibility_reason: "pipeline_not_active",     is_excluded_open_pipeline: false, excluded_open_pipeline_reason: null}
+        - {opportunity_id: "DISCOVERY", pipeline_category: "unknown", is_eligible_active: false, ineligibility_reason: "pipeline_not_active",     is_excluded_open_pipeline: true,  excluded_open_pipeline_reason: "unknown_stage"}
+        - {opportunity_id: "NO_STAGES", pipeline_category: "unknown", is_eligible_active: false, ineligibility_reason: "pipeline_not_active",     is_excluded_open_pipeline: true,  excluded_open_pipeline_reason: "unknown_stage"}
 
   - name: fct_stale_and_follow_up_boundaries
     description: >

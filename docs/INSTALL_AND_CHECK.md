@@ -92,10 +92,10 @@ python scripts/dbt_cli.py build
 
 **Expected final line:**
 ```
-Done. PASS=70 WARN=4 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=75
+Done. PASS=73 WARN=8 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=82
 ```
 
-The **4 warnings are expected.** They are data-quality checks that surface known problems in the source data on purpose:
+The **8 warnings are expected.** They are data-quality checks that surface known problems in the source data on purpose:
 
 | Warning | Meaning |
 |---|---|
@@ -103,6 +103,10 @@ The **4 warnings are expected.** They are data-quality checks that surface known
 | `source_relationships_..._owner_id...` (1 row) | OPP-013's owner `E404` doesn't exist, so it's not eligible |
 | `warn_unmapped_stage_names` (1 row) | Stage "Discovery" (OPP-019) isn't in the business mapping, so it's `unknown` |
 | `not_null_fct_sales_pipeline_health_amount` (1 row) | OPP-010 has no amount; it counts as $0 in amount metrics |
+| `warn_open_pipeline_outside_follow_up` (6 rows) | $567K of open deals fail an eligibility rule, so they never reach the follow-up queue |
+| `warn_open_tasks_without_due_date` (1 row) | T014 (OPP-011) is open with no due date, so it can never be overdue |
+| `warn_stage_events_with_same_timestamp` (1 row) | OPP-020 has two stage changes at the same time; the higher event id wins |
+| `warn_skipped_pipeline_stages` (9 rows) | Stage jumps that skip a funnel stage, e.g. New → Negotiation |
 
 **Key tests to look for in the output (all PASS):**
 - `unique_fct_sales_pipeline_health_opportunity_id`, `not_null_..._opportunity_id`: grain
@@ -135,13 +139,13 @@ python scripts/mf_cli.py validate-configs --show-all
 ## 7. Query the metrics
 
 ```powershell
-python scripts/mf_cli.py query --metrics eligible_active_pipeline_amount,stale_pipeline_amount,stale_pipeline_rate,stale_opportunity_count,follow_up_required_pipeline_amount
+python scripts/mf_cli.py query --metrics eligible_active_pipeline_amount,stale_pipeline_amount,stale_pipeline_rate,stale_opportunity_count,follow_up_required_pipeline_amount,excluded_open_pipeline_amount,excluded_open_pipeline_count
 ```
 **Expected (reporting date 2026-08-20):**
 
-| eligible_active_pipeline_amount | stale_pipeline_amount | stale_opportunity_count | stale_pipeline_rate | follow_up_required_pipeline_amount |
-|---|---|---|---|---|
-| 1.07e+06 | 739000 | 6 | 0.690654 | 849000 |
+| eligible_active_pipeline_amount | stale_pipeline_amount | stale_opportunity_count | stale_pipeline_rate | follow_up_required_pipeline_amount | excluded_open_pipeline_amount | excluded_open_pipeline_count |
+|---|---|---|---|---|---|---|
+| 1.07e+06 | 739000 | 6 | 0.690654 | 849000 | 567000 | 6 |
 
 By team lead:
 ```powershell
@@ -158,7 +162,7 @@ python scripts/reconcile_metrics.py
 ```
 This queries every metric through MetricFlow, computes the same KPIs the way the dashboard does, and compares them overall and per team lead.
 
-**Expected last line:** `RESULT: PASS (0 mismatches)` (32 checks).
+**Expected last line:** `RESULT: PASS (0 mismatches)` (40 checks).
 
 ---
 
@@ -226,11 +230,11 @@ python scripts/dbt_cli.py build
 | # | Deliverable | Check | Expected |
 |---|---|---|---|
 | 1 | dbt models | `dbt build` | `fct_sales_pipeline_health` built, 20 rows, one per opportunity |
-| 2 | Tests and docs | `dbt build` | PASS=70, WARN=4 (known data issues), ERROR=0 |
+| 2 | Tests and docs | `dbt build` | PASS=73, WARN=8 (known data issues), ERROR=0 |
 | 3 | Semantic model and metrics | `mf validate-configs` | 0 errors, 0 warnings |
 | 3 | Metric values | `mf query` | $1.07M · $739K · 69.1% · 6 · $849K |
 | 4 | Exposure | `dbt ls --resource-type exposure` | `sales_pipeline_follow_up_dashboard` |
-| 5 | Dashboard | `streamlit run dashboard/app.py` | Same numbers as `mf query`, plus 2 observations |
+| 5 | Dashboard | `streamlit run dashboard/app.py` | Same numbers as `mf query`, a $567K data-gap panel, plus 2 observations |
 | 5 | Same definitions | `reconcile_metrics.py` | `RESULT: PASS (0 mismatches)` |
 | 6 | Validation evidence | `docs/validation/` | Saved output of every command |
 

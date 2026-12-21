@@ -14,7 +14,10 @@ with actual as (
         sum(case when requires_follow_up then amount else 0 end)        as follow_up_required_pipeline_amount,
         count(case when requires_follow_up then 1 end)                  as follow_up_required_opportunity_count,
         string_agg(case when requires_follow_up then opportunity_id end, ',' order by opportunity_id)
-                                                                        as follow_up_opportunity_ids
+                                                                        as follow_up_opportunity_ids,
+        sum(case when is_excluded_open_pipeline then amount else 0 end) as excluded_open_pipeline_amount,
+        string_agg(case when is_excluded_open_pipeline then opportunity_id end, ',' order by opportunity_id)
+                                                                        as excluded_open_pipeline_ids
     from {{ ref('fct_sales_pipeline_health') }}
 
 ),
@@ -28,7 +31,9 @@ expected as (
         6                                                   as stale_opportunity_count,
         849000                                              as follow_up_required_pipeline_amount,
         7                                                   as follow_up_required_opportunity_count,
-        'OPP-001,OPP-003,OPP-004,OPP-006,OPP-010,OPP-011,OPP-020' as follow_up_opportunity_ids
+        'OPP-001,OPP-003,OPP-004,OPP-006,OPP-010,OPP-011,OPP-020' as follow_up_opportunity_ids,
+        567000                                              as excluded_open_pipeline_amount,
+        'OPP-007,OPP-008,OPP-009,OPP-012,OPP-013,OPP-019'   as excluded_open_pipeline_ids
 
 )
 
@@ -42,6 +47,8 @@ where not exists (
       and expected.follow_up_required_pipeline_amount   = actual.follow_up_required_pipeline_amount
       and expected.follow_up_required_opportunity_count = actual.follow_up_required_opportunity_count
       and expected.follow_up_opportunity_ids            = actual.follow_up_opportunity_ids
+      and expected.excluded_open_pipeline_amount        = actual.excluded_open_pipeline_amount
+      and expected.excluded_open_pipeline_ids           = actual.excluded_open_pipeline_ids
 )
 
 {% else %}

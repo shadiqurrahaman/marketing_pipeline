@@ -82,3 +82,16 @@ Human-readable list of the conditions that triggered follow-up, separated by `; 
 Single status for slicing: `requires_follow_up`, `on_track` (eligible, nothing to do),
 or `not_eligible` (outside the active pipeline).
 {% enddocs %}
+
+{% docs is_excluded_open_pipeline %}
+True for a real (non-test) opportunity in an open stage (pipeline category
+`active` or `unknown`) that fails an eligibility rule. These deals are not in
+the eligible pipeline, so they never reach the follow-up queue. On Hold, won and
+lost deals are never flagged. This is a data-gap signal, not a follow-up rule.
+{% enddocs %}
+
+{% docs excluded_open_pipeline_reason %}
+Why an open opportunity is outside the follow-up queue: `owner_not_found`,
+`owner_inactive`, `owner_role_not_eligible`, or `unknown_stage` (stage not in the
+governed mapping, or no stage history). Null when `is_excluded_open_pipeline` is false.
+{% enddocs %}

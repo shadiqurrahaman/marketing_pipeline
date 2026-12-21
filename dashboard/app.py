@@ -82,6 +82,8 @@ st.markdown(
   .chip.stale {{ background: #FCE4D9; color: #9A3B12; }}
   .chip.overdue {{ background: #F9D9DC; color: #A1202D; }}
   .chip.norecent {{ background: #E3E4F6; color: {PBI_NAVY}; }}
+  table.pbi-table.gap td {{ white-space: nowrap; }}
+  .chip.gap {{ background: #F0E1F3; color: {PBI_PURPLE}; }}
   .bad {{ color: {PBI_RED}; font-weight: 600; }}
 
   /* Observations */
@@ -116,6 +118,11 @@ def fmt_money(v: float | None) -> str:
     if abs(v) >= 1_000:
         return f"${v / 1_000:.0f}K"
     return f"${v:,.0f}"
+
+
+def text(v: object, blank: str = "(Blank)") -> str:
+    """HTML-escaped text; NaN/None (e.g. owner not found) shows as blank."""
+    return blank if v is None or pd.isna(v) else html.escape(str(v))
 
 
 def fmt_pct(v: float | None) -> str:
@@ -316,13 +323,80 @@ with st.container(key="pbi_card_queue"):
     st.markdown(table_html, unsafe_allow_html=True)
 
 # --------------------------------------------------------------------------
+# Data gap: open pipeline outside the follow-up queue
+# (mart flag is_excluded_open_pipeline == semantic metric excluded_open_pipeline_amount)
+# --------------------------------------------------------------------------
+GAP_LABELS = {
+    "owner_inactive": "Owner inactive",
+    "owner_not_found": "Owner not in sales people",
+    "owner_role_not_eligible": "Owner role not eligible",
+    "unknown_stage": "Stage not in mapping",
+}
+excluded = (
+    df[df["is_excluded_open_pipeline"]]
+    .assign(reason_label=lambda d: d["excluded_open_pipeline_reason"].map(GAP_LABELS))
+    .sort_values("amount", ascending=False, na_position="last")
+)
+with st.container(key="pbi_card_gap"):
+    visual_title(
+        f"Open pipeline outside the follow-up queue: {fmt_money(kpi['excluded_open_pipeline_amount'])} "
+        f"({kpi['excluded_open_pipeline_count']:.0f} opportunities)",
+        "Real deals in an open stage that fail an eligibility rule, so no one is prompted to follow them up. "
+        "On Hold, won and lost deals are not counted.",
+    )
+    if excluded.empty:
+        st.markdown('<div class="footnote">No open pipeline is outside the follow-up queue.</div>',
+                    unsafe_allow_html=True)
+    else:
+        gap_chart_col, gap_table_col = st.columns([5, 8])
+        with gap_chart_col:
+            by_reason = (
+                excluded.groupby("reason_label")
+                .agg(amount=("amount", "sum"), opps=("opportunity_id", "count"))
+                .reset_index()
+                .sort_values("amount")
+            )
+            fig3 = go.Figure()
+            fig3.add_bar(y=by_reason["reason_label"], x=by_reason["amount"], orientation="h",
+                         marker_color=PBI_PURPLE,
+                         text=[f"{fmt_money(a)} · {int(n)} opp{'s' if n != 1 else ''}"
+                               for a, n in zip(by_reason["amount"], by_reason["opps"])],
+                         textposition="outside", textfont=dict(size=11, color=TEXT), cliponaxis=False,
+                         hovertemplate="%{y}<br>Amount: %{x:$,.0f}<extra></extra>")
+            pbi_layout(fig3, 60 + 46 * len(by_reason))
+            fig3.update_layout(margin=dict(l=8, r=90, t=8, b=8), bargap=0.4)
+            fig3.update_xaxes(tickprefix="$", tickformat="~s", gridcolor=GRID, showgrid=True, rangemode="tozero")
+            fig3.update_yaxes(tickfont=dict(color=TEXT, size=12), showgrid=False)
+            st.plotly_chart(fig3, use_container_width=True, config={"displayModeBar": False})
+        with gap_table_col:
+            gap_rows = "".join(
+                "<tr>"
+                f'<td>{html.escape(r.opportunity_name)} <span class="opp-id">{r.opportunity_id}</span></td>'
+                f"<td>{text(r.owner_name, f'{text(r.owner_id)} (not found)')}</td>"
+                f"<td>{text(r.owner_role)}</td>"
+                f"<td>{text(r.team_lead)}</td>"
+                f"<td>{text(r.latest_stage)}</td>"
+                f'<td class="num">{"(Blank)" if pd.isna(r.amount) else f"${r.amount:,.0f}"}</td>'
+                f'<td><span class="chip gap">{html.escape(r.reason_label)}</span></td>'
+                "</tr>"
+                for r in excluded.itertuples()
+            )
+            st.markdown(
+                '<table class="pbi-table gap"><thead><tr>'
+                "<th>Opportunity</th><th>Owner</th><th>Owner role</th><th>Team lead</th><th>Stage</th>"
+                '<th class="num">Amount</th><th>Why excluded</th>'
+                "</tr></thead><tbody>" + gap_rows + "</tbody></table>",
+                unsafe_allow_html=True,
+            )
+
+# --------------------------------------------------------------------------
 # Observations (computed from the full, unfiltered mart)
 # --------------------------------------------------------------------------
 elig_all = df_all[df_all["is_eligible_active"]]
 late = elig_all[elig_all["latest_stage"].isin(["Proposal", "Negotiation"])]
 late_stale_overdue = late[late["is_stale"] & late["has_overdue_tasks"]].sort_values("amount", ascending=False)
-owner_gap = df_all[(df_all["pipeline_category"] == "active") & ~df_all["is_test_record"]
-                   & df_all["ineligibility_reason"].isin(["owner_not_found", "owner_inactive", "owner_role_not_eligible"])]
+gap_all = df_all[df_all["is_excluded_open_pipeline"]]
+owner_gap = gap_all[gap_all["excluded_open_pipeline_reason"] != "unknown_stage"]
 elig_total = elig_all["amount"].sum()
 top_names = ", ".join(f"{n} ({fmt_money(a)}, {int(d)}d)" for n, a, d in
                       late_stale_overdue[["opportunity_name", "amount", "days_in_current_stage"]].head(2).itertuples(index=False))
@@ -335,11 +409,13 @@ with st.container(key="pbi_card_obs"):
 <b>Late-stage deals are stalling.</b> Proposal and Negotiation hold {fmt_money(late['amount'].sum())}
 ({late['amount'].sum() / elig_total:.0%} of eligible pipeline) at an average of {late['days_in_current_stage'].mean():.0f} days in stage.
 {len(late_stale_overdue)} of them are stale <i>and</i> have overdue tasks, led by {top_names}.
-Separately, {fmt_money(owner_gap['amount'].sum())} of active-stage pipeline ({len(owner_gap)} opportunities) sits with inactive,
-missing or non-quota owners and is invisible to this queue.</div></div>
+Separately, {fmt_money(gap_all['amount'].sum())} of open pipeline ({len(gap_all)} opportunities) is invisible to this queue:
+{fmt_money(owner_gap['amount'].sum())} sits with inactive, missing or non-quota owners, and the rest is in a stage the mapping
+does not know.</div></div>
 <div class="obs"><span class="tag" style="background:{PBI_BLUE}">ACTION</span><div>
 <b>Sales Ops: reassign ownerless pipeline and run a weekly late-stage deal review.</b> Move the {len(owner_gap)} opportunities with
-ownership gaps to active Sales Representatives so they enter the governed pipeline, and require a next step with a due date
+ownership gaps to active Sales Representatives so they enter the governed pipeline, map every CRM stage in the governed
+stage list, and require a next step with a due date
 for every Proposal/Negotiation deal older than 14 days, starting with the stale deals that have overdue tasks.</div></div>
 """,
         unsafe_allow_html=True,

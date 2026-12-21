@@ -357,7 +357,7 @@
     <ul>
       <li>Proposal + Negotiation hold <b>$804K (75%)</b> of eligible pipeline at an average of <b>32 days</b> in stage</li>
       <li>The two largest deals are stale <i>and</i> overdue: <b>Wide World Importers $300K (51 days)</b> and <b>Fabrikam $210K (50 days)</b></li>
-      <li><b>$435K</b> of active-stage pipeline (5 opps) sits with inactive, missing or non-quota owners, so it's outside the queue</li>
+      <li><b>$567K</b> of open pipeline (6 opps) is outside the queue: $435K with inactive, missing or non-quota owners, $132K in the unmapped "Discovery" stage</li>
     </ul>
   </div>
   <div class="card edge">
@@ -378,10 +378,10 @@
     <tr><th>Command</th><th>Result</th></tr>
     <tr><td><code>dbt debug</code></td><td><span class="pill ok">PASS</span> All checks passed</td></tr>
     <tr><td><code>dbt parse</code></td><td><span class="pill ok">PASS</span> No warnings or deprecations</td></tr>
-    <tr><td><code>dbt build</code></td><td><span class="pill ok">PASS=70</span><span class="pill warn">WARN=4</span> ERROR=0 · 8 models, 1 seed, 61 data tests, 4 unit tests, 1 exposure</td></tr>
+    <tr><td><code>dbt build</code></td><td><span class="pill ok">PASS=73</span><span class="pill warn">WARN=8</span> ERROR=0 · 8 models, 1 seed, 68 data tests, 4 unit tests, 1 exposure</td></tr>
     <tr><td><code>mf validate-configs --show-all</code></td><td><span class="pill ok">PASS</span> 0 errors · 0 future errors · 0 warnings</td></tr>
     <tr><td><code>mf query --metrics …</code></td><td>$1.07M · $739K · 0.6907 · 6 · $849K (overall and by team lead)</td></tr>
-    <tr><td><code>python scripts/reconcile_metrics.py</code></td><td><span class="pill ok">PASS</span> 0 mismatches across 32 checks</td></tr>
+    <tr><td><code>python scripts/reconcile_metrics.py</code></td><td><span class="pill ok">PASS</span> 0 mismatches across 40 checks</td></tr>
     <tr><td><code>dbt docs generate</code></td><td><span class="pill ok">PASS</span> Catalog written</td></tr>
   </table>
   <p class="muted" style="font-size:15px;margin-top:14px">Step-by-step reproduction with expected outputs: <code>docs/INSTALL_AND_CHECK.md</code></p>

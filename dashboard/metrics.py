@@ -30,6 +30,9 @@ SIMPLE_METRICS: dict[str, str] = {
     "follow_up_required_opportunity_count": "count(distinct opportunity_id) filter (where requires_follow_up)",
     # filter: is_eligible_active = true and has_overdue_tasks = true
     "overdue_task_opportunity_count": "count(distinct opportunity_id) filter (where is_eligible_active and has_overdue_tasks)",
+    # filter: is_excluded_open_pipeline = true (data gap: open deals outside the queue)
+    "excluded_open_pipeline_amount": "coalesce(sum(amount) filter (where is_excluded_open_pipeline), 0)",
+    "excluded_open_pipeline_count": "count(distinct opportunity_id) filter (where is_excluded_open_pipeline)",
 }
 
 # Ratio metrics are computed after aggregation, exactly like MetricFlow ratio metrics.

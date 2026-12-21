@@ -1,32 +1,34 @@
-05:57:02  Running with dbt=1.12.8
-05:57:02  dbt version: 1.12.8
-05:57:02  python version: 3.12.7
-05:57:02  python path: C:\Users\MdShadiqurRahaman\Downloads\AE TASK\AE TASK\.venv\Scripts\python.exe
-05:57:02  os info: Windows-11-10.0.26100-SP0
-05:57:02  Using profiles dir at .
-05:57:02  Using profiles.yml file at .\profiles.yml
-05:57:02  Using dbt_project.yml file at C:\Users\MdShadiqurRahaman\Downloads\AE TASK\AE TASK\dbt_project.yml
-05:57:02  adapter type: duckdb
-05:57:02  adapter version: 1.12.0
-05:57:03  Configuration:
-05:57:03    profiles.yml file [OK found and valid]
-05:57:03    dbt_project.yml file [OK found and valid]
-05:57:03  Required dependencies:
-05:57:03   - git [OK found]
-05:57:03  Connection:
-05:57:03    database: sales_pipeline
-05:57:03    schema: main
-05:57:03    path: sales_pipeline.duckdb
-05:57:03    config_options: None
-05:57:03    extensions: None
-05:57:03    extension_repositories: None
-05:57:03    settings: {}
-05:57:03    external_root: .
-05:57:03    use_credential_provider: None
-05:57:03    attach: None
-05:57:03    filesystems: None
-05:57:03    plugins: None
-05:57:03    disable_transactions: False
-05:57:03  Registered adapter: duckdb=1.12.0
-05:57:03    Connection test: [OK connection ok]
-05:57:03  All checks passed!
+06:13:59  Running with dbt=1.12.8
+06:13:59  dbt version: 1.12.8
+06:13:59  python version: 3.12.7
+06:13:59  python path: C:\Users\MdShadiqurRahaman\Downloads\AE TASK\AE TASK\.venv\Scripts\python.exe
+06:13:59  os info: Windows-11-10.0.26100-SP0
+06:13:59  Using profiles dir at .
+06:13:59  Using profiles.yml file at .\profiles.yml
+06:13:59  Using dbt_project.yml file at C:\Users\MdShadiqurRahaman\Downloads\AE TASK\AE TASK\dbt_project.yml
+06:13:59  adapter type: duckdb
+06:13:59  adapter version: 1.12.0
+06:13:59  Configuration:
+06:13:59    profiles.yml file [OK found and valid]
+06:13:59    dbt_project.yml file [OK found and valid]
+06:13:59  Required dependencies:
+06:13:59   - git [OK found]
+
+06:13:59  Connection:
+06:13:59    database: sales_pipeline
+06:13:59    schema: main
+06:13:59    path: sales_pipeline.duckdb
+06:13:59    config_options: None
+06:13:59    extensions: None
+06:13:59    extension_repositories: None
+06:13:59    settings: {}
+06:13:59    external_root: .
+06:13:59    use_credential_provider: None
+06:13:59    attach: None
+06:13:59    filesystems: None
+06:13:59    plugins: None
+06:13:59    disable_transactions: False
+06:13:59  Registered adapter: duckdb=1.12.0
+06:14:00    Connection test: [OK connection ok]
+
+06:14:00  All checks passed!

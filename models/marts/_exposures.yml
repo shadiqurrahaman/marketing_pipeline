@@ -11,7 +11,8 @@ exposures:
       follow-up on active opportunities. Shows KPI summary (eligible active
       pipeline, stale pipeline amount/rate/count, pipeline requiring follow-up),
       a team-lead comparison, a stage bottleneck view, and the follow-up queue
-      with the reason each opportunity needs action. Built in Streamlit
+      with the reason each opportunity needs action, plus a data-gap panel of open
+      pipeline that falls outside the queue. Built in Streamlit
       (dashboard/app.py) on top of fct_sales_pipeline_health; KPI filters mirror
       the semantic metrics below and are reconciled by scripts/reconcile_metrics.py.
     depends_on:
@@ -21,6 +22,8 @@ exposures:
       - metric('stale_pipeline_rate')
       - metric('stale_opportunity_count')
       - metric('follow_up_required_pipeline_amount')
+      - metric('excluded_open_pipeline_amount')
+      - metric('excluded_open_pipeline_count')
     owner:
       name: Sales Operations Analytics
       email: sales-ops-analytics@example.com

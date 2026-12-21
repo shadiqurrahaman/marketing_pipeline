@@ -6,24 +6,10 @@ Overall:
   OK   all            follow_up_required_pipeline_amount       metricflow=849000.0     dashboard=849000.0
   OK   all            follow_up_required_opportunity_count     metricflow=7.0          dashboard=7.0
   OK   all            overdue_task_opportunity_count           metricflow=4.0          dashboard=4.0
+  OK   all            excluded_open_pipeline_amount            metricflow=567000.0     dashboard=567000.0
+  OK   all            excluded_open_pipeline_count             metricflow=6.0          dashboard=6.0
   OK   all            stale_pipeline_rate                      metricflow=0.6906542056074766 dashboard=0.6906542056074766
 By team lead:
-  OK   Casey Nguyen   eligible_active_pipeline_amount          metricflow=169000.0     dashboard=169000.0
-  OK   Casey Nguyen   eligible_active_opportunity_count        metricflow=3.0          dashboard=3.0
-  OK   Casey Nguyen   stale_pipeline_amount                    metricflow=59000.0      dashboard=59000.0
-  OK   Casey Nguyen   stale_opportunity_count                  metricflow=2.0          dashboard=2.0
-  OK   Casey Nguyen   follow_up_required_pipeline_amount       metricflow=169000.0     dashboard=169000.0
-  OK   Casey Nguyen   follow_up_required_opportunity_count     metricflow=3.0          dashboard=3.0
-  OK   Casey Nguyen   overdue_task_opportunity_count           metricflow=1.0          dashboard=1.0
-  OK   Casey Nguyen   stale_pipeline_rate                      metricflow=0.34911242603550297 dashboard=0.34911242603550297
-  OK   Morgan Lee     eligible_active_pipeline_amount          metricflow=458000.0     dashboard=458000.0
-  OK   Morgan Lee     eligible_active_opportunity_count        metricflow=4.0          dashboard=4.0
-  OK   Morgan Lee     stale_pipeline_amount                    metricflow=335000.0     dashboard=335000.0
-  OK   Morgan Lee     stale_opportunity_count                  metricflow=2.0          dashboard=2.0
-  OK   Morgan Lee     follow_up_required_pipeline_amount       metricflow=335000.0     dashboard=335000.0
-  OK   Morgan Lee     follow_up_required_opportunity_count     metricflow=2.0          dashboard=2.0
-  OK   Morgan Lee     overdue_task_opportunity_count           metricflow=2.0          dashboard=2.0
-  OK   Morgan Lee     stale_pipeline_rate                      metricflow=0.7314410480349345 dashboard=0.7314410480349345
   OK   Jordan Smith   eligible_active_pipeline_amount          metricflow=443000.0     dashboard=443000.0
   OK   Jordan Smith   eligible_active_opportunity_count        metricflow=3.0          dashboard=3.0
   OK   Jordan Smith   stale_pipeline_amount                    metricflow=345000.0     dashboard=345000.0
@@ -31,6 +17,28 @@ By team lead:
   OK   Jordan Smith   follow_up_required_pipeline_amount       metricflow=345000.0     dashboard=345000.0
   OK   Jordan Smith   follow_up_required_opportunity_count     metricflow=2.0          dashboard=2.0
   OK   Jordan Smith   overdue_task_opportunity_count           metricflow=1.0          dashboard=1.0
+  OK   Jordan Smith   excluded_open_pipeline_amount            metricflow=175000.0     dashboard=175000.0
+  OK   Jordan Smith   excluded_open_pipeline_count             metricflow=1.0          dashboard=1.0
   OK   Jordan Smith   stale_pipeline_rate                      metricflow=0.7787810383747178 dashboard=0.7787810383747178
+  OK   Morgan Lee     eligible_active_pipeline_amount          metricflow=458000.0     dashboard=458000.0
+  OK   Morgan Lee     eligible_active_opportunity_count        metricflow=4.0          dashboard=4.0
+  OK   Morgan Lee     stale_pipeline_amount                    metricflow=335000.0     dashboard=335000.0
+  OK   Morgan Lee     stale_opportunity_count                  metricflow=2.0          dashboard=2.0
+  OK   Morgan Lee     follow_up_required_pipeline_amount       metricflow=335000.0     dashboard=335000.0
+  OK   Morgan Lee     follow_up_required_opportunity_count     metricflow=2.0          dashboard=2.0
+  OK   Morgan Lee     overdue_task_opportunity_count           metricflow=2.0          dashboard=2.0
+  OK   Morgan Lee     excluded_open_pipeline_amount            metricflow=120000.0     dashboard=120000.0
+  OK   Morgan Lee     excluded_open_pipeline_count             metricflow=2.0          dashboard=2.0
+  OK   Morgan Lee     stale_pipeline_rate                      metricflow=0.7314410480349345 dashboard=0.7314410480349345
+  OK   Casey Nguyen   eligible_active_pipeline_amount          metricflow=169000.0     dashboard=169000.0
+  OK   Casey Nguyen   eligible_active_opportunity_count        metricflow=3.0          dashboard=3.0
+  OK   Casey Nguyen   stale_pipeline_amount                    metricflow=59000.0      dashboard=59000.0
+  OK   Casey Nguyen   stale_opportunity_count                  metricflow=2.0          dashboard=2.0
+  OK   Casey Nguyen   follow_up_required_pipeline_amount       metricflow=169000.0     dashboard=169000.0
+  OK   Casey Nguyen   follow_up_required_opportunity_count     metricflow=3.0          dashboard=3.0
+  OK   Casey Nguyen   overdue_task_opportunity_count           metricflow=1.0          dashboard=1.0
+  OK   Casey Nguyen   excluded_open_pipeline_amount            metricflow=208000.0     dashboard=208000.0
+  OK   Casey Nguyen   excluded_open_pipeline_count             metricflow=2.0          dashboard=2.0
+  OK   Casey Nguyen   stale_pipeline_rate                      metricflow=0.34911242603550297 dashboard=0.34911242603550297
 
 RESULT: PASS (0 mismatches)

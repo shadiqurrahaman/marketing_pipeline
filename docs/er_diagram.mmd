@@ -1,0 +1,59 @@
+erDiagram
+    SALES_PEOPLE |o--o{ CRM_OPPORTUNITIES : "owns (owner_id)"
+    CRM_OPPORTUNITIES ||--o{ OPPORTUNITY_STAGE_HISTORY : "moves through"
+    CRM_OPPORTUNITIES |o--o{ CRM_TASKS : "has"
+    STAGE_PIPELINE_CATEGORY |o--o{ OPPORTUNITY_STAGE_HISTORY : "categorises (stage_name)"
+    CRM_OPPORTUNITIES ||--|| FCT_SALES_PIPELINE_HEALTH : "exactly one row each"
+
+    SALES_PEOPLE {
+        string employee_id PK
+        string employee_name
+        string role
+        string team_lead
+        boolean is_active
+    }
+    CRM_OPPORTUNITIES {
+        string opportunity_id PK
+        string opportunity_name
+        string owner_id FK
+        decimal amount
+        timestamp created_at
+        boolean is_test_record
+    }
+    OPPORTUNITY_STAGE_HISTORY {
+        int stage_event_id PK
+        string opportunity_id FK
+        string stage_name FK
+        timestamp changed_at
+    }
+    CRM_TASKS {
+        string task_id PK
+        string opportunity_id FK "null for T025, T026"
+        string task_status
+        timestamp created_at
+        date due_date
+        timestamp completed_at
+    }
+    STAGE_PIPELINE_CATEGORY {
+        string stage_name PK "seed"
+        string pipeline_category
+        int stage_sort_order
+    }
+    FCT_SALES_PIPELINE_HEALTH {
+        string opportunity_id PK "grain: 1 row per opportunity"
+        string owner_name
+        string team_lead
+        string latest_stage
+        string pipeline_category
+        decimal amount
+        int days_in_current_stage
+        boolean is_eligible_active
+        boolean is_stale
+        int open_task_count
+        int overdue_task_count
+        boolean has_recent_follow_up
+        boolean requires_follow_up
+        string follow_up_reason
+        boolean is_excluded_open_pipeline
+        date reporting_date
+    }

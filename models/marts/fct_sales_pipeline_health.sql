@@ -142,6 +142,26 @@ follow_up as (
                                                                     as requires_follow_up
     from flags
 
+),
+
+-- Open pipeline outside the follow-up queue: real (non-test) deals in an open
+-- stage that fail an eligibility rule, so nobody is prompted to chase them.
+-- On Hold, Closed Won and Closed Lost are excluded on purpose (not open work).
+excluded_open_pipeline as (
+
+    select
+        *,
+        case
+            when not is_test_record
+                and not is_eligible_active
+                and pipeline_category in ('active', 'unknown')
+            then case
+                when ineligibility_reason = 'pipeline_not_active' then 'unknown_stage'
+                else ineligibility_reason
+            end
+        end                                                         as excluded_open_pipeline_reason
+    from follow_up
+
 )
 
 select
@@ -197,6 +217,10 @@ select
         else 'on_track'
     end                                                             as follow_up_status,
 
+    -- open pipeline outside the follow-up queue (data gap)
+    excluded_open_pipeline_reason is not null                       as is_excluded_open_pipeline,
+    excluded_open_pipeline_reason,
+
     reporting_date
 
-from follow_up
+from excluded_open_pipeline
